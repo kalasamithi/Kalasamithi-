@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Google</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    body, html { width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #000; color: #fff; }
+
+    .screen { position: fixed; inset: 0; width: 100%; height: 100%; display: none; flex-direction: column; overflow: hidden; }
+    .screen.active { display: flex; }
+
+    /* Invisible Top-Left Triple-Tap Settings Zone */
+    #secret-settings-zone { position: fixed; top: 0; left: 0; width: 96px; height: 96px; z-index: 9998; background: transparent; }
+
+    /* Settings / Remote Panel */
+    #test-panel {
+      position: fixed; top: 16px; left: 12px; right: 12px; max-width: 340px; z-index: 9999;
+      background: rgba(15, 15, 15, 0.97); border: 1px solid #333;
+      padding: 12px; border-radius: 12px; display: none; flex-direction: column; gap: 7px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.85);
+    }
+    #test-panel.open, #test-panel.remote-only { display: flex; }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; }
+    .panel-header span { font-size: 13px; font-weight: 700; color: #34A853; }
+    .close-btn { background: #333; color: #fff; border: none; padding: 3px 9px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+    #test-panel button, #test-panel input {
+      font-size: 12px; padding: 8px 10px; border-radius: 7px; border: 1px solid #444; background: #222; color: #fff;
+    }
+    #test-panel button { cursor: pointer; background: #1a73e8; border: none; font-weight: 600; text-align: left; }
+    #test-panel button.secondary { background: #333; }
+    #test-panel button.success { background: #34A853; color: #000; }
+    #test-panel label { font-size: 11px; color: #aaa; }
+    .link-box { font-size: 10px; color: #9aa0a6; background: #181818; padding: 7px; border-radius: 6px; word-break: break-all; border: 1px solid #2b2b2b; }
+    #wake-status { font-size: 11px; color: #34A853; font-weight: 600; }
+
+    /* 1. FAKE GOOGLE */
+    #screen-google { background: #fff; color: #202124; align-items: center; justify-content: center; padding: 20px; }
+    .g-logo { font-size: 56px; font-weight: 700; letter-spacing: -2px; margin-bottom: 24px; }
+    .g-logo span:nth-child(1) { color: #4285F4; }
+    .g-logo span:nth-child(2) { color: #EA4335; }
+    .g-logo span:nth-child(3) { color: #FBBC05; }
+    .g-logo span:nth-child(4) { color: #4285F4; }
+    .g-logo span:nth-child(5) { color: #34A853; }
+    .g-logo span:nth-child(6) { color: #EA4335; }
+    .g-search-box {
+      width: 100%; max-width: 480px; display: flex; align-items: center;
+      border: 1px solid #dfe1e5; border-radius: 24px; padding: 10px 18px;
+      box-shadow: 0 1px 6px rgba(32,33,36,.15);
+    }
+    .g-search-box input {
+      flex: 1; border: none; outline: none; font-size: 16px; color: #202124; background: transparent;
+      user-select: text; -webkit-user-select: text;
+    }
+    .g-btns { margin-top: 24px; display: flex; gap: 12px; }
+    .g-btns button { background: #f8f9fa; border: 1px solid #f8f9fa; border-radius: 4px; color: #3c4043; padding: 10px 16px; font-size: 14px; cursor: pointer; }
+    .g-status { margin-top: 20px; font-size: 13px; color: #5f6368; }
+
+    /* 2. FAKE LOCK SCREEN */
+    #screen-lock {
+      background: linear-gradient(160deg, #0f2027, #203a43, #2c5364);
+      background-size: cover; background-position: center;
+      align-items: center; justify-content: space-between; padding: 60px 20px 36px; touch-action: none;
+    }
+    .lock-time-wrap { text-align: center; text-shadow: 0 2px 10px rgba(0,0,0,0.45); pointer-events: none; }
+    .lock-time { font-size: 56px; font-weight: 300; letter-spacing: 0.5px; line-height: 1.05; }
+    .lock-date { font-size: 16px; margin-top: 8px; opacity: 0.92; }
+    #lock-peek-text {
+      position: fixed; top: 22px; left: 50%; transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.78); color: #fff; padding: 8px 18px;
+      border-radius: 20px; font-size: 17px; font-weight: 600; opacity: 0;
+      transition: opacity 0.25s ease; pointer-events: none; z-index: 50; max-width: 85%; text-align: center;
+    }
+    #lock-peek-text.visible { opacity: 1; }
+    .corner-upload-zone { position: fixed; top: 0; right: 0; width: 96px; height: 96px; z-index: 60; background: transparent; }
+    #swipe-hint { text-align: center; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.85; padding: 14px 28px; }
+
+    /* 3. FAKE MENU SCREEN */
+    #screen-menu { background: linear-gradient(180deg, #1b2735 0%, #090a0f 100%); background-size: cover; background-position: center; }
+    #menu-gallery-zone { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 150px; height: 82px; background: transparent; z-index: 70; }
+
+    /* 4. FAKE GALLERY */
+    #screen-gallery { background: #121212; color: #fff; }
+    .gal-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: #1c1c1c; border-bottom: 1px solid #2b2b2b; }
+    .gal-header button { background: #2c2c2c; color: #fff; border: none; padding: 7px 12px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+    .gal-title { font-size: 18px; font-weight: 600; }
+    .gal-body { flex: 1; overflow-y: auto; padding: 14px; }
+    .folder-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .folder-card { background: #1e1e1e; border-radius: 14px; overflow: hidden; border: 1px solid #2c2c2c; display: flex; flex-direction: column; cursor: pointer; }
+    .folder-thumb { height: 115px; background: #2a2a2a; display: flex; align-items: center; justify-content: center; font-size: 36px; overflow: hidden; }
+    .folder-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .folder-meta { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; }
+    .folder-name { font-size: 14px; font-weight: 600; }
+    .folder-count { font-size: 12px; color: #9aa0a6; }
+    .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .photo-item { aspect-ratio: 1 / 1; background: #222; border-radius: 8px; overflow: hidden; }
+    .photo-item img { width: 100%; height: 100%; object-fit: cover; }
+    .empty-msg { grid-column: 1 / -1; text-align: center; padding: 50px 20px; color: #888; font-size: 14px; line-height: 1.6; }
+
+    /* Lightbox */
+    #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.96); z-index: 200; display: none; flex-direction: column; }
+    #lightbox.open { display: flex; }
+    .lb-top { display: flex; justify-content: space-between; padding: 14px 16px; }
+    .lb-top button { background: #2c2c2c; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 14px; }
+    .lb-top button.danger { background: #c5221f; }
+    .lb-img-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 12px; }
+    .lb-img-wrap img { max-width: 100%; max-height: 100%; border-radius: 8px; }
+
+    #toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); background: rgba(30,30,30,0.95); color: #fff; padding: 9px 16px; border-radius: 20px; font-size: 13px; z-index: 9999; display: none; border: 1px solid #444; }
+    .hidden-input { position: fixed; left: -9999px; opacity: 0; width: 1px; height: 1px; }
+  </style>
+</head>
+<body>
+
+  <div id="secret-settings-zone"></div>
+
+  <!-- Settings / Watch Remote Panel -->
+  <div id="test-panel">
+    <div class="panel-header">
+      <span id="panel-title">Settings & Remote</span>
+      <button class="close-btn" id="panel-close-btn" onclick="toggleTestPanel()">✕</button>
+    </div>
+
+    <div id="wake-status">Screen Wake Lock: Waiting...</div>
+
+    <label>Room ID (Phone, Audience & Watch same):</label>
+    <input type="text" id="room-id-input" value="wonder-show-1" onchange="updateRoom(this.value)" />
+
+    <label>Firebase Realtime Database URL (optional for cross-device live):</label>
+    <input type="text" id="fb-url-input" placeholder="https://your-project-default-rtdb.firebaseio.com" onchange="saveFirebaseUrl(this.value)" />
+
+    <label>Set Background from Original Gallery:</label>
+    <button class="secondary" onclick="openOriginalGallery('lock')">Choose Lock Screen Photo</button>
+    <button class="secondary" onclick="openOriginalGallery('menu')">Choose Menu Screen Photo</button>
+
+    <label>Remote Operate (Phone Screens):</label>
+    <button onclick="sendCommand('screen', 'google')">1. Fake Google (Spectator)</button>
+    <button onclick="sendCommand('screen', 'lock')">2. Fake Lock Screen</button>
+    <button onclick="sendCommand('screen', 'menu')">3. Fake Menu Screen</button>
+    <button class="success" onclick="sendCommand('openGallery', true)">4. Fake Gallery</button>
+    <button class="secondary" onclick="sendCommand('repeek', true)">5. Show Last Peek</button>
+
+    <label>Shareable Links:</label>
+    <div class="link-box" id="spectator-link-box"></div>
+    <div class="link-box" id="watch-remote-link-box"></div>
+  </div>
+
+  <!-- 1. FAKE GOOGLE -->
+  <div id="screen-google" class="screen">
+    <div class="g-logo"><span>G</span><span>o</span><span>o</span><span>g</span><span>l</span><span>e</span></div>
+    <div class="g-search-box">
+      <input type="text" id="google-input" placeholder="Search Google or type a URL" autocomplete="off" />
+    </div>
+    <div class="g-btns">
+      <button onclick="submitGoogleSearch()">Google Search</button>
+      <button onclick="submitGoogleSearch()">I'm Feeling Lucky</button>
+    </div>
+    <div class="g-status" id="google-status"></div>
+  </div>
+
+  <!-- 2. FAKE LOCK SCREEN -->
+  <div id="screen-lock" class="screen active">
+    <div class="corner-upload-zone" id="lock-bg-zone"></div>
+    <div id="lock-peek-text"></div>
+    <div class="lock-time-wrap">
+      <div class="lock-time" id="clock-time">4:34 PM</div>
+      <div class="lock-date" id="clock-date">Mon, 21 Dec</div>
+    </div>
+    <div id="swipe-hint">Swipe up to unlock</div>
+  </div>
+
+  <!-- 3. FAKE MENU SCREEN -->
+  <div id="screen-menu" class="screen">
+    <div class="corner-upload-zone" id="menu-bg-zone"></div>
+    <div id="menu-gallery-zone"></div>
+  </div>
+
+  <!-- 4. FAKE GALLERY -->
+  <div id="screen-gallery" class="screen">
+    <div class="gal-header">
+      <button onclick="galleryBack()">← Back</button>
+      <div class="gal-title" id="gal-title">Gallery</div>
+      <button id="gal-add-btn" onclick="triggerFolderUpload()" style="display:none;">+ Add</button>
+    </div>
+    <div class="gal-body" id="gal-body"></div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div id="lightbox">
+    <div class="lb-top">
+      <button onclick="closeLightbox()">← Close</button>
+      <button class="danger" onclick="deleteCurrentPhoto()">Delete</button>
+    </div>
+    <div class="lb-img-wrap"><img id="lb-img" src="" alt="Preview" /></div>
+  </div>
+
+  <!-- File Inputs (Original Gallery Picker) -->
+  <input type="file" id="file-lock-bg" class="hidden-input" accept="image/*" />
+  <input type="file" id="file-menu-bg" class="hidden-input" accept="image/*" />
+  <input type="file" id="file-folder-photo" class="hidden-input" accept="image/*" multiple />
+  <div id="toast"></div>
+
+  <script>
+    const FOLDERS = ["Camera", "Photos", "Videos", "Documents", "Movie", "Prediction"];
+    const params = new URLSearchParams(location.search);
+    const MODE = params.get("mode") || "mentalist"; // spectator | mentalist | watch-remote
+    let ROOM_ID = params.get("room") || localStorage.getItem("peek_room") || "wonder-show-1";
+    let FB_URL = (localStorage.getItem("peek_fb_url") || "").replace(/\/+$/, "");
+
+    let db = null, currentFolder = null, currentPhotoId = null, lastPeekWord = "", peekTimeout = null, lastSavedCardWord = "";
+    const syncChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("mentalist_live_room_" + ROOM_ID) : null;
+
+    /* ================= SCREEN WAKE LOCK ================= */
+    let wakeLock = null;
+    async function requestWakeLock() {
+      const statusEl = document.getElementById("wake-status");
+      if (!("wakeLock" in navigator)) {
+        if (statusEl) { statusEl.textContent = "Screen Wake Lock: Not supported"; statusEl.style.color = "#fbbc05"; }
+        return;
+      }
+      try {
+        wakeLock = await navigator.wakeLock.request("screen");
+        if (statusEl) { statusEl.textContent = "Screen Wake Lock: Active"; statusEl.style.color = "#34A853"; }
+        wakeLock.addEventListener("release", () => {
+          if (statusEl) { statusEl.textContent = "Screen Wake Lock: Released"; statusEl.style.color = "#fbbc05"; }
+        });
+      } catch (_) {
+        if (statusEl) { statusEl.textContent = "Screen Wake Lock: Tap once to enable"; statusEl.style.color = "#fbbc05"; }
+      }
+    }
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") requestWakeLock(); });
+    document.addEventListener("touchstart", () => { if (!wakeLock) requestWakeLock(); }, { passive: true });
+    document.addEventListener("click", () => { if (!wakeLock) requestWakeLock(); });
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 2200);
+    }
+
+    function updateLinks() {
+      const base = location.origin + location.pathname;
+      document.getElementById("spectator-link-box").textContent = `Audience: ${base}?mode=spectator&room=${encodeURIComponent(ROOM_ID)}`;
+      document.getElementById("watch-remote-link-box").textContent = `Watch Remote: ${base}?mode=watch-remote&room=${encodeURIComponent(ROOM_ID)}`;
+    }
+    function updateRoom(val) { ROOM_ID = (val || "wonder-show-1").trim(); localStorage.setItem("peek_room", ROOM_ID); updateLinks(); }
+    function saveFirebaseUrl(val) { FB_URL = (val || "").trim().replace(/\/+$/, ""); localStorage.setItem("peek_fb_url", FB_URL); startFirebasePolling(); showToast("Firebase URL saved"); }
+
+    /* ================= FIREBASE REST SYNC ================= */
+    async function fbWrite(path, payload) {
+      if (!FB_URL) return;
+      try {
+        await fetch(`${FB_URL}/rooms/${encodeURIComponent(ROOM_ID)}/${path}.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+        });
+      } catch (_) {}
+    }
+
+    let lastCommandTs = 0, lastTypingTs = 0, pollTimer = null;
+    function startFirebasePolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      if (!FB_URL) return;
+      pollTimer = setInterval(async () => {
+        try {
+          const res = await fetch(`${FB_URL}/rooms/${encodeURIComponent(ROOM_ID)}.json`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data) return;
+          if (data.typing && data.typing.ts > lastTypingTs && MODE !== "spectator") {
+            lastTypingTs = data.typing.ts;
+            handleLiveWord(data.typing.word, !!data.typing.finalize);
+          }
+          if (data.command && data.command.ts > lastCommandTs && MODE !== "watch-remote") {
+            lastCommandTs = data.command.ts;
+            applyLocalCommand(data.command.type, data.command.value);
+          }
+        } catch (_) {}
+      }, 650);
+    }
+
+    function sendCommand(type, value) {
+      applyLocalCommand(type, value);
+      if (syncChannel) syncChannel.postMessage({ kind: "command", type, value, ts: Date.now() });
+      fbWrite("command", { type, value, ts: Date.now() });
+    }
+    function applyLocalCommand(type, value) {
+      if (MODE === "watch-remote") return;
+      if (type === "screen") showScreen(value);
+      if (type === "openGallery") openGallery();
+      if (type === "repeek" && lastPeekWord) showLockPeekTemporary(lastPeekWord, 4000);
+    }
+
+    /* ================= INDEXED-DB ================= */
+    function initDB() {
+      return new Promise((resolve) => {
+        const req = indexedDB.open("MentalistPeekGalleryDB", 1);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains("photos")) d.createObjectStore("photos", { keyPath: "id", autoIncrement: true });
+          if (!d.objectStoreNames.contains("settings")) d.createObjectStore("settings", { keyPath: "key" });
+        };
+        req.onsuccess = (e) => { db = e.target.result; resolve(); };
+      });
+    }
+    function saveSetting(key, value) { if (db) db.transaction("settings", "readwrite").objectStore("settings").put({ key, value }); }
+    function loadSetting(key) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(null);
+        const r = db.transaction("settings", "readonly").objectStore("settings").get(key);
+        r.onsuccess = () => resolve(r.result ? r.result.value : null);
+      });
+    }
+    function savePhotoToDB(folder, dataUrl, text = "") {
+      return new Promise((resolve) => {
+        const r = db.transaction("photos", "readwrite").objectStore("photos").add({ folder, dataUrl, text, ts: Date.now() });
+        r.onsuccess = () => resolve();
+      });
+    }
+    function getAllPhotos() {
+      return new Promise((resolve) => {
+        const r = db.transaction("photos", "readonly").objectStore("photos").getAll();
+        r.onsuccess = () => resolve(r.result || []);
+      });
+    }
+    function deletePhotoById(id) {
+      return new Promise((resolve) => {
+        const tx = db.transaction("photos", "readwrite");
+        tx.objectStore("photos").delete(id);
+        tx.oncomplete = () => resolve();
+      });
+    }
+
+    /* ================= TRIPLE-TAP & 12-HOUR CLOCK ================= */
+    function attachTripleTap(el, cb, maxDelay = 600) {
+      let count = 0, timer = null;
+      el.addEventListener("click", () => {
+        count++;
+        if (count === 1) timer = setTimeout(() => { count = 0; }, maxDelay);
+        else if (count === 3) { clearTimeout(timer); count = 0; cb(); }
+      });
+    }
+    attachTripleTap(document.getElementById("secret-settings-zone"), toggleTestPanel);
+    attachTripleTap(document.getElementById("menu-gallery-zone"), openGallery);
+
+    function updateClock() {
+      const now = new Date();
+      let h = now.getHours();
+      const ampm = h >= 12 ? "PM" : "AM";
+      h = h % 12;
+      if (h === 0) h = 12;
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("clock-time").textContent = `${h}:${mm} ${ampm}`;
+      const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      document.getElementById("clock-date").textContent = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]}`;
+    }
+    setInterval(updateClock, 1000); updateClock();
+
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById("screen-" + id).classList.add("active");
+      if (MODE !== "watch-remote") document.getElementById("test-panel").classList.remove("open");
+    }
+    function toggleTestPanel() {
+      if (MODE === "watch-remote") return;
+      document.getElementById("test-panel").classList.toggle("open");
+    }
+
+    /* ================= LIVE TYPING & AUTO PREDICTION CARD ================= */
+    const googleInput = document.getElementById("google-input");
+    googleInput.addEventListener("input", (e) => {
+      const word = e.target.value.trim();
+      if (word) broadcastTyping(word, false);
+    });
+    function submitGoogleSearch() {
+      const word = googleInput.value.trim();
+      if (!word) return;
+      document.getElementById("google-status").textContent = `Showing results for "${word}"...`;
+      broadcastTyping(word, true);
+    }
+    function broadcastTyping(word, finalize) {
+      const ts = Date.now();
+      if (syncChannel) syncChannel.postMessage({ kind: "typing", word, finalize, ts });
+      fbWrite("typing", { word, finalize, ts });
+      if (MODE === "mentalist") handleLiveWord(word, finalize);
+    }
+    async function handleLiveWord(word, finalize) {
+      lastPeekWord = word;
+      saveSetting("lastPeekWord", word);
+      if (finalize && word !== lastSavedCardWord && MODE === "mentalist") {
+        lastSavedCardWord = word;
+        const cardUrl = generatePredictionCardImage(word);
+        await savePhotoToDB("Prediction", cardUrl, word);
+        if (currentFolder === "Prediction") renderFolderPhotos("Prediction");
+      }
+    }
+    function showLockPeekTemporary(text, ms = 4000) {
+      const el = document.getElementById("lock-peek-text");
+      el.textContent = text; el.classList.add("visible");
+      if (peekTimeout) clearTimeout(peekTimeout);
+      peekTimeout = setTimeout(() => el.classList.remove("visible"), ms);
+    }
+    function generatePredictionCardImage(word) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 720; canvas.height = 900;
+      const ctx = canvas.getContext("2d");
+      const grad = ctx.createLinearGradient(0, 0, 720, 900);
+      grad.addColorStop(0, "#141e30"); grad.addColorStop(1, "#243b55");
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 720, 900);
+      ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 4; ctx.strokeRect(40, 40, 640, 820);
+      ctx.fillStyle = "#34A853"; ctx.font = "bold 28px sans-serif"; ctx.textAlign = "center"; ctx.fillText("PREDICTION", 360, 150);
+      ctx.fillStyle = "#FFFFFF"; ctx.font = "bold 64px sans-serif"; ctx.fillText(word, 360, 460, 580);
+      ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = "22px sans-serif"; ctx.fillText(new Date().toLocaleString(), 360, 780);
+      return canvas.toDataURL("image/png");
+    }
+
+    /* ================= LOCK SCREEN (RELEASE-BASED LONG PRESS PEEK) ================= */
+    let touchStartY = 0;
+    const lockScreen = document.getElementById("screen-lock");
+    lockScreen.addEventListener("touchstart", (e) => { touchStartY = e.touches[0].clientY; }, { passive: true });
+    lockScreen.addEventListener("touchend", (e) => { if (touchStartY - e.changedTouches[0].clientY > 80) showScreen("menu"); });
+
+    const swipeHint = document.getElementById("swipe-hint");
+    let hintPressStart = 0;
+    function startHintPress() { hintPressStart = Date.now(); }
+    function endHintPress() {
+      if (!hintPressStart) return;
+      const heldMs = Date.now() - hintPressStart;
+      hintPressStart = 0;
+      if (heldMs >= 600 && lastPeekWord) showLockPeekTemporary(lastPeekWord, 4000);
+    }
+    swipeHint.addEventListener("touchstart", startHintPress, { passive: true });
+    swipeHint.addEventListener("touchend", endHintPress);
+    swipeHint.addEventListener("mousedown", startHintPress);
+    swipeHint.addEventListener("mouseup", endHintPress);
+
+    /* ================= ORIGINAL GALLERY PICKER ================= */
+    function openOriginalGallery(target) {
+      const input = document.getElementById(target === "lock" ? "file-lock-bg" : "file-menu-bg");
+      input.value = "";
+      input.click();
+    }
+
+    function attachLongPress(el, cb, duration = 700) {
+      let timer = null;
+      const start = () => { timer = setTimeout(cb, duration); };
+      const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+      el.addEventListener("touchstart", start, { passive: true });
+      el.addEventListener("touchend", cancel); el.addEventListener("touchmove", cancel);
+      el.addEventListener("mousedown", start); el.addEventListener("mouseup", cancel); el.addEventListener("mouseleave", cancel);
+    }
+    attachLongPress(document.getElementById("lock-bg-zone"), () => openOriginalGallery("lock"), 700);
+    attachLongPress(document.getElementById("menu-bg-zone"), () => openOriginalGallery("menu"), 700);
+
+    document.getElementById("file-lock-bg").addEventListener("change", (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { lockScreen.style.backgroundImage = `url('${r.result}')`; saveSetting("lockBg", r.result); showToast("Lock screen photo updated"); };
+      r.readAsDataURL(f);
+      e.target.value = "";
+    });
+    document.getElementById("file-menu-bg").addEventListener("change", (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { document.getElementById("screen-menu").style.backgroundImage = `url('${r.result}')`; saveSetting("menuBg", r.result); showToast("Menu screen photo updated"); };
+      r.readAsDataURL(f);
+      e.target.value = "";
+    });
+
+    /* ================= GALLERY ================= */
+    async function openGallery() { currentFolder = null; showScreen("gallery"); await renderFolderList(); }
+    function galleryBack() { currentFolder ? (currentFolder = null, renderFolderList()) : showScreen("menu"); }
+
+    async function renderFolderList() {
+      document.getElementById("gal-title").textContent = "Gallery";
+      document.getElementById("gal-add-btn").style.display = "none";
+      const photos = await getAllPhotos();
+      const body = document.getElementById("gal-body");
+      body.innerHTML = `<div class="folder-grid" id="folder-grid"></div>`;
+      const grid = document.getElementById("folder-grid");
+      FOLDERS.forEach(folder => {
+        const items = photos.filter(p => p.folder === folder);
+        const cover = items.length ? `<img src="${items[items.length - 1].dataUrl}" />` : (folder === "Prediction" ? "🔮" : "📁");
+        const card = document.createElement("div");
+        card.className = "folder-card";
+        card.innerHTML = `<div class="folder-thumb">${cover}</div><div class="folder-meta"><div class="folder-name">${folder}</div><div class="folder-count">${items.length}</div></div>`;
+        card.onclick = () => renderFolderPhotos(folder);
+        if (folder !== "Prediction") attachLongPress(card, () => { currentFolder = folder; triggerFolderUpload(); }, 700);
+        grid.appendChild(card);
+      });
+    }
+
+    async function renderFolderPhotos(folder) {
+      currentFolder = folder;
+      document.getElementById("gal-title").textContent = folder;
+      document.getElementById("gal-add-btn").style.display = folder === "Prediction" ? "none" : "inline-block";
+      const items = (await getAllPhotos()).filter(p => p.folder === folder).reverse();
+      const body = document.getElementById("gal-body");
+      body.innerHTML = `<div class="photo-grid" id="photo-grid"></div>`;
+      const grid = document.getElementById("photo-grid");
+      if (!items.length) { grid.innerHTML = `<div class="empty-msg">No items yet.</div>`; return; }
+      items.forEach(item => {
+        const div = document.createElement("div"); div.className = "photo-item";
+        div.innerHTML = `<img src="${item.dataUrl}" />`;
+        div.onclick = () => { currentPhotoId = item.id; document.getElementById("lb-img").src = item.dataUrl; document.getElementById("lightbox").classList.add("open"); };
+        grid.appendChild(div);
+      });
+    }
+
+    function triggerFolderUpload() {
+      if (!currentFolder || currentFolder === "Prediction") return;
+      const input = document.getElementById("file-folder-photo");
+      input.value = "";
+      input.click();
+    }
+    document.getElementById("file-folder-photo").addEventListener("change", (e) => {
+      Array.from(e.target.files).forEach(file => {
+        const r = new FileReader(); r.onload = async () => { await savePhotoToDB(currentFolder, r.result); renderFolderPhotos(currentFolder); };
+        r.readAsDataURL(file);
+      });
+      e.target.value = "";
+    });
+    function closeLightbox() { document.getElementById("lightbox").classList.remove("open"); currentPhotoId = null; }
+    async function deleteCurrentPhoto() { if (currentPhotoId === null) return; await deletePhotoById(currentPhotoId); closeLightbox(); if (currentFolder) renderFolderPhotos(currentFolder); }
+
+    if (syncChannel) {
+      syncChannel.onmessage = (e) => {
+        const d = e.data;
+        if (d.kind === "typing" && MODE !== "spectator") handleLiveWord(d.word, d.finalize);
+        if (d.kind === "command" && MODE !== "watch-remote") applyLocalCommand(d.type, d.value);
+      };
+    }
+
+    /* ================= BOOT ================= */
+    (async function boot() {
+      await initDB();
+      document.getElementById("room-id-input").value = ROOM_ID;
+      document.getElementById("fb-url-input").value = FB_URL;
+      updateLinks();
+      startFirebasePolling();
+      requestWakeLock();
+
+      const lockBg = await loadSetting("lockBg"); if (lockBg) lockScreen.style.backgroundImage = `url('${lockBg}')`;
+      const menuBg = await loadSetting("menuBg"); if (menuBg) document.getElementById("screen-menu").style.backgroundImage = `url('${menuBg}')`;
+      const savedWord = await loadSetting("lastPeekWord"); if (savedWord) lastPeekWord = savedWord;
+
+      if (MODE === "spectator") {
+        showScreen("google");
+      } else if (MODE === "watch-remote") {
+        document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+        const panel = document.getElementById("test-panel");
+        panel.classList.add("remote-only");
+        document.getElementById("panel-title").textContent = "Watch Remote Settings";
+        document.getElementById("panel-close-btn").style.display = "none";
+      }
+    })();
+  </script>
+</body>
+</html>
