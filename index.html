@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ml">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Google</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-    body, html { width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #000; color: #fff; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body, html { width: 100%; height: 100%; overflow: hidden; font-family: Roboto, Arial, sans-serif; background: #000; color: #fff; }
 
     .screen { position: fixed; inset: 0; width: 100%; height: 100%; display: none; flex-direction: column; overflow: hidden; }
     .screen.active { display: flex; }
@@ -14,50 +14,112 @@
     /* Invisible Top-Left Triple-Tap Settings Zone */
     #secret-settings-zone { position: fixed; top: 0; left: 0; width: 96px; height: 96px; z-index: 9998; background: transparent; }
 
+    /* Notification Banner (Shows on search when Notification toggle is ON) */
+    #notif-banner {
+      position: fixed; top: 14px; left: 12px; right: 12px; z-index: 9997;
+      background: rgba(24, 26, 31, 0.96); color: #fff; border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 16px; padding: 12px 14px; display: none; gap: 10px; align-items: center;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.55); backdrop-filter: blur(10px);
+    }
+    #notif-banner.show { display: flex; }
+    .notif-badge { width: 34px; height: 34px; border-radius: 10px; background: #34A853; color: #000; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+    .notif-body { flex: 1; min-width: 0; }
+    .notif-title { font-size: 12px; color: #9aa0a6; font-weight: 600; }
+    .notif-text { font-size: 16px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
     /* Settings / Remote Panel */
     #test-panel {
-      position: fixed; top: 16px; left: 12px; right: 12px; max-width: 340px; z-index: 9999;
-      background: rgba(15, 15, 15, 0.97); border: 1px solid #333;
+      position: fixed; top: 16px; left: 12px; right: 12px; max-width: 350px; max-height: 90vh; overflow-y: auto; z-index: 9999;
+      background: rgba(15, 15, 15, 0.98); border: 1px solid #333;
       padding: 12px; border-radius: 12px; display: none; flex-direction: column; gap: 7px;
-      box-shadow: 0 8px 28px rgba(0,0,0,0.85);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.85); color: #fff;
     }
     #test-panel.open, #test-panel.remote-only { display: flex; }
     .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; }
     .panel-header span { font-size: 13px; font-weight: 700; color: #34A853; }
     .close-btn { background: #333; color: #fff; border: none; padding: 3px 9px; border-radius: 6px; font-size: 12px; cursor: pointer; }
-    #test-panel button, #test-panel input {
+    #test-panel button, #test-panel input, #test-panel select {
       font-size: 12px; padding: 8px 10px; border-radius: 7px; border: 1px solid #444; background: #222; color: #fff;
     }
     #test-panel button { cursor: pointer; background: #1a73e8; border: none; font-weight: 600; text-align: left; }
     #test-panel button.secondary { background: #333; }
     #test-panel button.success { background: #34A853; color: #000; }
-    #test-panel label { font-size: 11px; color: #aaa; }
+    .toggle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .toggle-btn { text-align: center !important; background: #2c2c2c !important; color: #fff !important; border: 1px solid #444 !important; }
+    .toggle-btn.on { background: #34A853 !important; color: #000 !important; border-color: #34A853 !important; }
+    .conn-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .conn-btn { text-align: center !important; background: #252525 !important; color: #ccc !important; border: 1px solid #444 !important; padding: 7px 4px !important; }
+    .conn-btn.active { background: #1a73e8 !important; color: #fff !important; border-color: #1a73e8 !important; }
+    #test-panel label { font-size: 11px; color: #aaa; margin-top: 2px; }
     .link-box { font-size: 10px; color: #9aa0a6; background: #181818; padding: 7px; border-radius: 6px; word-break: break-all; border: 1px solid #2b2b2b; }
-    #wake-status { font-size: 11px; color: #34A853; font-weight: 600; }
+    #wake-status, #conn-status { font-size: 11px; color: #34A853; font-weight: 600; }
 
-    /* 1. FAKE GOOGLE */
-    #screen-google { background: #fff; color: #202124; align-items: center; justify-content: center; padding: 20px; }
-    .g-logo { font-size: 56px; font-weight: 700; letter-spacing: -2px; margin-bottom: 24px; }
+    /* ================= 1. REALISTIC GOOGLE MOBILE HOME & RESULTS ================= */
+    #screen-google { background: #fff; color: #202124; overflow-y: auto; -webkit-overflow-scrolling: touch; user-select: text; -webkit-user-select: text; }
+    #g-home-view { display: flex; flex-direction: column; min-height: 100%; justify-content: space-between; }
+    .g-topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; font-size: 12px; font-weight: 600; color: #5f6368; }
+    .g-topbar-left { display: flex; align-items: center; gap: 18px; }
+    .g-nav-tab { padding-bottom: 6px; cursor: pointer; letter-spacing: 0.3px; }
+    .g-nav-tab.active { color: #1a73e8; border-bottom: 2px solid #1a73e8; }
+    .g-topbar-right { display: flex; align-items: center; gap: 16px; }
+    .g-avatar { width: 32px; height: 32px; border-radius: 50%; background: #1a73e8; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; }
+
+    .g-center { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 28px 18px 0; }
+    .g-logo { font-size: 52px; font-weight: 500; letter-spacing: -2.2px; margin-bottom: 22px; }
     .g-logo span:nth-child(1) { color: #4285F4; }
     .g-logo span:nth-child(2) { color: #EA4335; }
     .g-logo span:nth-child(3) { color: #FBBC05; }
     .g-logo span:nth-child(4) { color: #4285F4; }
     .g-logo span:nth-child(5) { color: #34A853; }
     .g-logo span:nth-child(6) { color: #EA4335; }
-    .g-search-box {
-      width: 100%; max-width: 480px; display: flex; align-items: center;
-      border: 1px solid #dfe1e5; border-radius: 24px; padding: 10px 18px;
-      box-shadow: 0 1px 6px rgba(32,33,36,.15);
-    }
-    .g-search-box input {
-      flex: 1; border: none; outline: none; font-size: 16px; color: #202124; background: transparent;
-      user-select: text; -webkit-user-select: text;
-    }
-    .g-btns { margin-top: 24px; display: flex; gap: 12px; }
-    .g-btns button { background: #f8f9fa; border: 1px solid #f8f9fa; border-radius: 4px; color: #3c4043; padding: 10px 16px; font-size: 14px; cursor: pointer; }
-    .g-status { margin-top: 20px; font-size: 13px; color: #5f6368; }
 
-    /* 2. FAKE LOCK SCREEN */
+    .g-search-form { width: 100%; max-width: 520px; }
+    .g-search-box {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      border: 1px solid #dfe1e5; border-radius: 26px; padding: 11px 16px;
+      background: #fff; box-shadow: 0 2px 8px rgba(32,33,36,0.08);
+    }
+    .g-search-box input { flex: 1; border: none; outline: none; font-size: 16px; color: #202124; background: transparent; user-select: text; -webkit-user-select: text; }
+    .g-icon { width: 20px; height: 20px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .g-icon svg { width: 20px; height: 20px; }
+
+    .g-quick-chips { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; justify-content: center; }
+    .g-chip { padding: 8px 14px; border-radius: 20px; background: #f1f3f4; color: #3c4043; font-size: 13px; border: 1px solid #e8eaed; cursor: pointer; }
+    .g-lang { margin-top: 26px; font-size: 12px; color: #4d5156; text-align: center; line-height: 1.9; }
+    .g-lang span { color: #1a0dab; margin: 0 5px; cursor: pointer; }
+    .g-footer { background: #f2f2f2; color: #70757a; font-size: 13px; margin-top: 30px; }
+    .g-footer-loc { padding: 12px 18px; border-bottom: 1px solid #dadce0; }
+    .g-footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; padding: 12px 18px; font-size: 12px; }
+
+    #g-results-view { display: none; flex-direction: column; min-height: 100%; background: #fff; }
+    .gr-header { padding: 12px 14px 0; border-bottom: 1px solid #dadce0; background: #fff; position: sticky; top: 0; z-index: 10; }
+    .gr-top-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .gr-logo { font-size: 24px; font-weight: 600; letter-spacing: -1px; cursor: pointer; }
+    .gr-logo span:nth-child(1) { color: #4285F4; }
+    .gr-logo span:nth-child(2) { color: #EA4335; }
+    .gr-logo span:nth-child(3) { color: #FBBC05; }
+    .gr-logo span:nth-child(4) { color: #4285F4; }
+    .gr-logo span:nth-child(5) { color: #34A853; }
+    .gr-logo span:nth-child(6) { color: #EA4335; }
+    .gr-search-bar { display: flex; align-items: center; gap: 8px; border: 1px solid #dfe1e5; border-radius: 24px; padding: 8px 14px; box-shadow: 0 1px 4px rgba(32,33,36,0.1); background: #fff; }
+    .gr-search-bar input { flex: 1; border: none; outline: none; font-size: 15px; color: #202124; user-select: text; -webkit-user-select: text; }
+    .gr-tabs { display: flex; gap: 18px; overflow-x: auto; padding: 12px 4px 0; font-size: 13px; color: #5f6368; scrollbar-width: none; }
+    .gr-tabs::-webkit-scrollbar { display: none; }
+    .gr-tab { padding-bottom: 10px; white-space: nowrap; cursor: pointer; }
+    .gr-tab.active { color: #1a73e8; border-bottom: 3px solid #1a73e8; font-weight: 500; }
+    .gr-body { padding: 12px 14px 36px; display: flex; flex-direction: column; gap: 16px; background: #f1f3f4; flex: 1; }
+    .gr-card { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+    .gr-site-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .gr-favicon { width: 22px; height: 22px; border-radius: 50%; background: #f1f3f4; color: #202124; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+    .gr-site-name { font-size: 13px; color: #202124; line-height: 1.2; }
+    .gr-site-url { font-size: 11px; color: #4d5156; }
+    .gr-title { font-size: 18px; color: #1a0dab; font-weight: 400; line-height: 1.3; margin-bottom: 6px; text-decoration: none; display: block; }
+    .gr-snippet { font-size: 13.5px; color: #4d5156; line-height: 1.5; }
+    .gr-ai-box { background: linear-gradient(135deg, #eef4ff 0%, #f6f8ff 100%); border: 1px solid #d2e3fc; }
+    .gr-ai-label { font-size: 12px; font-weight: 600; color: #1a73e8; margin-bottom: 6px; }
+    .gr-stats { font-size: 12px; color: #70757a; padding: 2px 4px; }
+
+    /* ================= 2. FAKE LOCK SCREEN ================= */
     #screen-lock {
       background: linear-gradient(160deg, #0f2027, #203a43, #2c5364);
       background-size: cover; background-position: center;
@@ -76,11 +138,11 @@
     .corner-upload-zone { position: fixed; top: 0; right: 0; width: 96px; height: 96px; z-index: 60; background: transparent; }
     #swipe-hint { text-align: center; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.85; padding: 14px 28px; }
 
-    /* 3. FAKE MENU SCREEN */
+    /* ================= 3. FAKE MENU SCREEN ================= */
     #screen-menu { background: linear-gradient(180deg, #1b2735 0%, #090a0f 100%); background-size: cover; background-position: center; }
     #menu-gallery-zone { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 150px; height: 82px; background: transparent; z-index: 70; }
 
-    /* 4. FAKE GALLERY */
+    /* ================= 4. FAKE GALLERY ================= */
     #screen-gallery { background: #121212; color: #fff; }
     .gal-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: #1c1c1c; border-bottom: 1px solid #2b2b2b; }
     .gal-header button { background: #2c2c2c; color: #fff; border: none; padding: 7px 12px; border-radius: 8px; font-size: 14px; cursor: pointer; }
@@ -115,48 +177,117 @@
 
   <div id="secret-settings-zone"></div>
 
+  <!-- Live Search Notification Banner -->
+  <div id="notif-banner" onclick="this.classList.remove('show')">
+    <div class="notif-badge">🔔</div>
+    <div class="notif-body">
+      <div class="notif-title">Audience Search Alert</div>
+      <div class="notif-text" id="notif-banner-text"></div>
+    </div>
+  </div>
+
   <!-- Settings / Watch Remote Panel -->
   <div id="test-panel">
     <div class="panel-header">
       <span id="panel-title">Settings & Remote</span>
       <button class="close-btn" id="panel-close-btn" onclick="toggleTestPanel()">✕</button>
     </div>
-
     <div id="wake-status">Screen Wake Lock: Waiting...</div>
+    <div id="conn-status">Connection: Internet</div>
+
+    <label>Separate Toggles:</label>
+    <div class="toggle-row">
+      <button type="button" id="btn-notif-toggle" class="toggle-btn on" onclick="toggleNotificationSetting()">Notification: ON</button>
+      <button type="button" id="btn-peek-toggle" class="toggle-btn on" onclick="togglePeekingSetting()">Peeking: ON</button>
+    </div>
+
+    <label>Connection Mode (Internet / Bluetooth / Wi-Fi):</label>
+    <div class="conn-row">
+      <button type="button" id="conn-internet" class="conn-btn active" onclick="setConnectionMode('internet')">Internet</button>
+      <button type="button" id="conn-bluetooth" class="conn-btn" onclick="setConnectionMode('bluetooth')">Bluetooth</button>
+      <button type="button" id="conn-wifi" class="conn-btn" onclick="setConnectionMode('wifi')">Wi-Fi</button>
+    </div>
+    <button type="button" id="btn-bt-pair" class="secondary" onclick="connectBluetoothDevice()" style="display:none;">Pair Bluetooth Device</button>
 
     <label>Room ID (Phone, Audience & Watch same):</label>
     <input type="text" id="room-id-input" value="wonder-show-1" onchange="updateRoom(this.value)" />
 
-    <label>Firebase Realtime Database URL (optional for cross-device live):</label>
+    <label>Firebase Realtime Database URL (for Internet mode):</label>
     <input type="text" id="fb-url-input" placeholder="https://your-project-default-rtdb.firebaseio.com" onchange="saveFirebaseUrl(this.value)" />
 
     <label>Set Background from Original Gallery:</label>
-    <button class="secondary" onclick="openOriginalGallery('lock')">Choose Lock Screen Photo</button>
-    <button class="secondary" onclick="openOriginalGallery('menu')">Choose Menu Screen Photo</button>
+    <button type="button" class="secondary" onclick="openOriginalGallery('lock')">Choose Lock Screen Photo</button>
+    <button type="button" class="secondary" onclick="openOriginalGallery('menu')">Choose Menu Screen Photo</button>
 
     <label>Remote Operate (Phone Screens):</label>
-    <button onclick="sendCommand('screen', 'google')">1. Fake Google (Spectator)</button>
-    <button onclick="sendCommand('screen', 'lock')">2. Fake Lock Screen</button>
-    <button onclick="sendCommand('screen', 'menu')">3. Fake Menu Screen</button>
-    <button class="success" onclick="sendCommand('openGallery', true)">4. Fake Gallery</button>
-    <button class="secondary" onclick="sendCommand('repeek', true)">5. Show Last Peek</button>
+    <button type="button" onclick="sendCommand('screen', 'google')">1. Fake Google (Spectator)</button>
+    <button type="button" onclick="sendCommand('screen', 'lock')">2. Fake Lock Screen</button>
+    <button type="button" onclick="sendCommand('screen', 'menu')">3. Fake Menu Screen</button>
+    <button type="button" class="success" onclick="sendCommand('openGallery', true)">4. Fake Gallery</button>
+    <button type="button" class="secondary" onclick="sendCommand('repeek', true)">5. Show Last Peek</button>
 
     <label>Shareable Links:</label>
     <div class="link-box" id="spectator-link-box"></div>
     <div class="link-box" id="watch-remote-link-box"></div>
   </div>
 
-  <!-- 1. FAKE GOOGLE -->
+  <!-- 1. FAKE GOOGLE (Home + Results) -->
   <div id="screen-google" class="screen">
-    <div class="g-logo"><span>G</span><span>o</span><span>o</span><span>g</span><span>l</span><span>e</span></div>
-    <div class="g-search-box">
-      <input type="text" id="google-input" placeholder="Search Google or type a URL" autocomplete="off" />
+    <div id="g-home-view">
+      <div class="g-topbar">
+        <div class="g-topbar-left">
+          <div class="g-icon" style="color:#5f6368;"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg></div>
+          <div class="g-nav-tab active">ALL</div>
+          <div class="g-nav-tab">IMAGES</div>
+        </div>
+        <div class="g-topbar-right">
+          <div class="g-icon" style="color:#5f6368;"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 12c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0-6c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 6c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 6c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/></svg></div>
+          <div class="g-avatar">A</div>
+        </div>
+      </div>
+
+      <div class="g-center">
+        <div class="g-logo"><span>G</span><span>o</span><span>o</span><span>g</span><span>l</span><span>e</span></div>
+        <form class="g-search-form" onsubmit="event.preventDefault(); submitGoogleSearch();">
+          <div class="g-search-box">
+            <div class="g-icon" style="color:#9aa0a6;" onclick="submitGoogleSearch()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></div>
+            <input type="search" id="google-input" placeholder="Search Google" autocomplete="off" enterkeyhint="search" />
+            <div class="g-icon"><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path fill="#34A853" d="M11 18.92h2V22h-2z"/><path fill="#FBBC05" d="M7.05 11H5c0 3.53 2.61 6.43 6 6.92v-2.08c-2.29-.44-3.95-2.43-3.95-4.84z"/><path fill="#EA4335" d="M17 11c0 2.41-1.66 4.4-3.95 4.84v2.08c3.39-.49 6-3.39 6-6.92h-2.05z"/></svg></div>
+            <div class="g-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="#4285F4"/><path fill="#34A853" d="M9 3L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.17L15 3H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg></div>
+          </div>
+        </form>
+        <div class="g-quick-chips">
+          <div class="g-chip" onclick="submitGoogleSearch()">Google Search</div>
+          <div class="g-chip" onclick="submitGoogleSearch()">I'm Feeling Lucky</div>
+        </div>
+        <div class="g-lang">Google offered in: <span>മലയാളം</span> <span>हिन्दी</span> <span>தமிழ்</span> <span>English</span></div>
+      </div>
+
+      <div class="g-footer">
+        <div class="g-footer-loc">India</div>
+        <div class="g-footer-links"><span>Settings</span><span>Privacy</span><span>Terms</span><span>About</span></div>
+      </div>
     </div>
-    <div class="g-btns">
-      <button onclick="submitGoogleSearch()">Google Search</button>
-      <button onclick="submitGoogleSearch()">I'm Feeling Lucky</button>
+
+    <div id="g-results-view">
+      <div class="gr-header">
+        <div class="gr-top-row">
+          <div class="gr-logo" onclick="backToGoogleHome()"><span>G</span><span>o</span><span>o</span><span>g</span><span>l</span><span>e</span></div>
+          <div class="g-avatar" style="width:28px;height:28px;font-size:12px;">A</div>
+        </div>
+        <form onsubmit="event.preventDefault(); submitGoogleSearch(true);">
+          <div class="gr-search-bar">
+            <input type="search" id="google-results-input" autocomplete="off" enterkeyhint="search" />
+            <div class="g-icon" style="color:#5f6368;" onclick="clearResultsInput()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></div>
+            <div class="g-icon" style="color:#4285F4;" onclick="submitGoogleSearch(true)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></div>
+          </div>
+        </form>
+        <div class="gr-tabs">
+          <div class="gr-tab active">All</div><div class="gr-tab">Images</div><div class="gr-tab">Videos</div><div class="gr-tab">News</div><div class="gr-tab">Short videos</div><div class="gr-tab">Web</div>
+        </div>
+      </div>
+      <div class="gr-body" id="gr-body"></div>
     </div>
-    <div class="g-status" id="google-status"></div>
   </div>
 
   <!-- 2. FAKE LOCK SCREEN -->
@@ -165,7 +296,7 @@
     <div id="lock-peek-text"></div>
     <div class="lock-time-wrap">
       <div class="lock-time" id="clock-time">4:34 PM</div>
-      <div class="lock-date" id="clock-date">Mon, 21 Dec</div>
+      <div class="lock-date" id="clock-date">Tue, 22 Dec</div>
     </div>
     <div id="swipe-hint">Swipe up to unlock</div>
   </div>
@@ -195,7 +326,6 @@
     <div class="lb-img-wrap"><img id="lb-img" src="" alt="Preview" /></div>
   </div>
 
-  <!-- File Inputs (Original Gallery Picker) -->
   <input type="file" id="file-lock-bg" class="hidden-input" accept="image/*" />
   <input type="file" id="file-menu-bg" class="hidden-input" accept="image/*" />
   <input type="file" id="file-folder-photo" class="hidden-input" accept="image/*" multiple />
@@ -204,12 +334,88 @@
   <script>
     const FOLDERS = ["Camera", "Photos", "Videos", "Documents", "Movie", "Prediction"];
     const params = new URLSearchParams(location.search);
-    const MODE = params.get("mode") || "mentalist"; // spectator | mentalist | watch-remote
+    const MODE = params.get("mode") || "mentalist";
     let ROOM_ID = params.get("room") || localStorage.getItem("peek_room") || "wonder-show-1";
     let FB_URL = (localStorage.getItem("peek_fb_url") || "").replace(/\/+$/, "");
 
-    let db = null, currentFolder = null, currentPhotoId = null, lastPeekWord = "", peekTimeout = null, lastSavedCardWord = "";
+    let notifEnabled = localStorage.getItem("peek_notif_on") !== "false";
+    let peekEnabled = localStorage.getItem("peek_peek_on") !== "false";
+    let connMode = localStorage.getItem("peek_conn_mode") || "internet"; // internet | bluetooth | wifi
+
+    let db = null, currentFolder = null, currentPhotoId = null, lastPeekWord = "", peekTimeout = null, notifTimeout = null, lastSavedCardWord = "";
     const syncChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("mentalist_live_room_" + ROOM_ID) : null;
+
+    /* ================= TOGGLES & CONNECTION MODE ================= */
+    function renderToggleButtons() {
+      const nBtn = document.getElementById("btn-notif-toggle");
+      const pBtn = document.getElementById("btn-peek-toggle");
+      nBtn.textContent = `Notification: ${notifEnabled ? "ON" : "OFF"}`;
+      nBtn.classList.toggle("on", notifEnabled);
+      pBtn.textContent = `Peeking: ${peekEnabled ? "ON" : "OFF"}`;
+      pBtn.classList.toggle("on", peekEnabled);
+
+      ["internet", "bluetooth", "wifi"].forEach(m => {
+        document.getElementById("conn-" + m).classList.toggle("active", connMode === m);
+      });
+      document.getElementById("btn-bt-pair").style.display = connMode === "bluetooth" ? "block" : "none";
+      const labelMap = { internet: "Internet (Firebase)", bluetooth: "Bluetooth (Web BT)", wifi: "Wi-Fi (Local Sync)" };
+      document.getElementById("conn-status").textContent = `Connection: ${labelMap[connMode] || connMode}`;
+    }
+
+    function toggleNotificationSetting() {
+      notifEnabled = !notifEnabled;
+      localStorage.setItem("peek_notif_on", String(notifEnabled));
+      renderToggleButtons();
+      showToast(`Notification ${notifEnabled ? "ON" : "OFF"}`);
+    }
+
+    function togglePeekingSetting() {
+      peekEnabled = !peekEnabled;
+      localStorage.setItem("peek_peek_on", String(peekEnabled));
+      renderToggleButtons();
+      showToast(`Peeking ${peekEnabled ? "ON" : "OFF"}`);
+    }
+
+    function setConnectionMode(mode) {
+      connMode = mode;
+      localStorage.setItem("peek_conn_mode", connMode);
+      startFirebasePolling();
+      renderToggleButtons();
+      showToast(`Mode: ${mode.toUpperCase()}`);
+    }
+
+    async function connectBluetoothDevice() {
+      if (!navigator.bluetooth) {
+        showToast("Bluetooth API not supported in this browser");
+        return;
+      }
+      try {
+        const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
+        document.getElementById("conn-status").textContent = `Connection: BT (${device.name || "Paired"})`;
+        showToast(`Paired: ${device.name || "Device"}`);
+      } catch (_) {
+        showToast("Bluetooth pairing cancelled");
+      }
+    }
+
+    /* ================= NOTIFICATION ALERT ================= */
+    function triggerSearchNotification(word) {
+      if (!notifEnabled || MODE === "spectator") return;
+      const banner = document.getElementById("notif-banner");
+      document.getElementById("notif-banner-text").textContent = word;
+      banner.classList.add("show");
+      if (navigator.vibrate) { try { navigator.vibrate([120, 60, 120]); } catch (_) {} }
+      if (notifTimeout) clearTimeout(notifTimeout);
+      notifTimeout = setTimeout(() => banner.classList.remove("show"), 4500);
+
+      if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") {
+        try { new Notification("Google Search", { body: word }); } catch (_) {}
+      }
+    }
+
+    if ("Notification" in window && Notification.permission === "default" && MODE === "mentalist") {
+      document.addEventListener("click", () => { Notification.requestPermission().catch(() => {}); }, { once: true });
+    }
 
     /* ================= SCREEN WAKE LOCK ================= */
     let wakeLock = null;
@@ -238,7 +444,6 @@
       t.textContent = msg; t.style.display = "block";
       setTimeout(() => { t.style.display = "none"; }, 2200);
     }
-
     function updateLinks() {
       const base = location.origin + location.pathname;
       document.getElementById("spectator-link-box").textContent = `Audience: ${base}?mode=spectator&room=${encodeURIComponent(ROOM_ID)}`;
@@ -247,9 +452,9 @@
     function updateRoom(val) { ROOM_ID = (val || "wonder-show-1").trim(); localStorage.setItem("peek_room", ROOM_ID); updateLinks(); }
     function saveFirebaseUrl(val) { FB_URL = (val || "").trim().replace(/\/+$/, ""); localStorage.setItem("peek_fb_url", FB_URL); startFirebasePolling(); showToast("Firebase URL saved"); }
 
-    /* ================= FIREBASE REST SYNC ================= */
+    /* ================= SYNC (INTERNET / WI-FI / BLUETOOTH) ================= */
     async function fbWrite(path, payload) {
-      if (!FB_URL) return;
+      if (connMode !== "internet" || !FB_URL) return;
       try {
         await fetch(`${FB_URL}/rooms/${encodeURIComponent(ROOM_ID)}/${path}.json`, {
           method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
@@ -260,7 +465,7 @@
     let lastCommandTs = 0, lastTypingTs = 0, pollTimer = null;
     function startFirebasePolling() {
       if (pollTimer) clearInterval(pollTimer);
-      if (!FB_URL) return;
+      if (connMode !== "internet" || !FB_URL) return;
       pollTimer = setInterval(async () => {
         try {
           const res = await fetch(`${FB_URL}/rooms/${encodeURIComponent(ROOM_ID)}.json`);
@@ -288,7 +493,7 @@
       if (MODE === "watch-remote") return;
       if (type === "screen") showScreen(value);
       if (type === "openGallery") openGallery();
-      if (type === "repeek" && lastPeekWord) showLockPeekTemporary(lastPeekWord, 4000);
+      if (type === "repeek" && peekEnabled && lastPeekWord) showLockPeekTemporary(lastPeekWord, 4000);
     }
 
     /* ================= INDEXED-DB ================= */
@@ -347,8 +552,7 @@
       const now = new Date();
       let h = now.getHours();
       const ampm = h >= 12 ? "PM" : "AM";
-      h = h % 12;
-      if (h === 0) h = 12;
+      h = h % 12; if (h === 0) h = 12;
       const mm = String(now.getMinutes()).padStart(2, "0");
       document.getElementById("clock-time").textContent = `${h}:${mm} ${ampm}`;
       const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -366,40 +570,69 @@
       document.getElementById("test-panel").classList.toggle("open");
     }
 
-    /* ================= LIVE TYPING & AUTO PREDICTION CARD ================= */
+    /* ================= REALISTIC GOOGLE SEARCH & LIVE SYNC ================= */
     const googleInput = document.getElementById("google-input");
-    googleInput.addEventListener("input", (e) => {
-      const word = e.target.value.trim();
-      if (word) broadcastTyping(word, false);
-    });
-    function submitGoogleSearch() {
-      const word = googleInput.value.trim();
+    const googleResultsInput = document.getElementById("google-results-input");
+
+    googleInput.addEventListener("input", (e) => { const word = e.target.value.trim(); if (word) broadcastTyping(word, false); });
+    googleResultsInput.addEventListener("input", (e) => { const word = e.target.value.trim(); if (word) broadcastTyping(word, false); });
+
+    function escapeHtml(str) { return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+    function backToGoogleHome() { document.getElementById("g-results-view").style.display = "none"; document.getElementById("g-home-view").style.display = "flex"; }
+    function clearResultsInput() { googleResultsInput.value = ""; googleResultsInput.focus(); }
+
+    function renderFakeGoogleResults(query) {
+      const safeQ = escapeHtml(query);
+      const slug = encodeURIComponent(query.trim().replace(/\s+/g, "_"));
+      document.getElementById("gr-body").innerHTML = `
+        <div class="gr-stats">About 1,42,00,000 results (0.31 seconds)</div>
+        <div class="gr-card gr-ai-box"><div class="gr-ai-label">✦ AI Overview</div><div class="gr-snippet"><strong>${safeQ}</strong> is a widely searched topic and name. Explore the latest information, overview, profiles, and related updates from trusted web sources below.</div></div>
+        <div class="gr-card"><div class="gr-site-row"><div class="gr-favicon">W</div><div><div class="gr-site-name">Wikipedia</div><div class="gr-site-url">https://en.wikipedia.org › wiki › ${safeQ}</div></div></div><a class="gr-title" href="javascript:void(0)">${safeQ} - Wikipedia</a><div class="gr-snippet"><strong>${safeQ}</strong> — Overview, background, notable references, history, and related details available on Wikipedia.</div></div>
+        <div class="gr-card"><div class="gr-site-row"><div class="gr-favicon" style="background:#e8f0fe;color:#1a73e8;">G</div><div><div class="gr-site-name">Social & Profiles</div><div class="gr-site-url">https://www.instagram.com › explore › ${slug}</div></div></div><a class="gr-title" href="javascript:void(0)">${safeQ} — Profiles, Photos & Latest Posts</a><div class="gr-snippet">See recent photos, videos, mentions, and public posts related to <strong>${safeQ}</strong> across the web.</div></div>
+        <div class="gr-card"><div class="gr-site-row"><div class="gr-favicon" style="background:#fce8e6;color:#d93025;">N</div><div><div class="gr-site-name">Latest News</div><div class="gr-site-url">https://news.google.com › search › ${slug}</div></div></div><a class="gr-title" href="javascript:void(0)">${safeQ}: Top Stories, Articles & Updates</a><div class="gr-snippet">Browse trending headlines, articles, and recent discussions mentioning <strong>${safeQ}</strong>.</div></div>
+      `;
+    }
+
+    function submitGoogleSearch(fromResults = false) {
+      const word = (fromResults ? googleResultsInput.value : googleInput.value).trim();
       if (!word) return;
-      document.getElementById("google-status").textContent = `Showing results for "${word}"...`;
+      googleInput.value = word; googleResultsInput.value = word;
+      document.activeElement.blur();
+      document.getElementById("g-home-view").style.display = "none";
+      document.getElementById("g-results-view").style.display = "flex";
+      renderFakeGoogleResults(word);
       broadcastTyping(word, true);
     }
+
     function broadcastTyping(word, finalize) {
       const ts = Date.now();
       if (syncChannel) syncChannel.postMessage({ kind: "typing", word, finalize, ts });
       fbWrite("typing", { word, finalize, ts });
       if (MODE === "mentalist") handleLiveWord(word, finalize);
     }
+
     async function handleLiveWord(word, finalize) {
       lastPeekWord = word;
       saveSetting("lastPeekWord", word);
-      if (finalize && word !== lastSavedCardWord && MODE === "mentalist") {
-        lastSavedCardWord = word;
-        const cardUrl = generatePredictionCardImage(word);
-        await savePhotoToDB("Prediction", cardUrl, word);
-        if (currentFolder === "Prediction") renderFolderPhotos("Prediction");
+      if (finalize) {
+        triggerSearchNotification(word);
+        if (word !== lastSavedCardWord && MODE === "mentalist") {
+          lastSavedCardWord = word;
+          const cardUrl = generatePredictionCardImage(word);
+          await savePhotoToDB("Prediction", cardUrl, word);
+          if (currentFolder === "Prediction") renderFolderPhotos("Prediction");
+        }
       }
     }
+
     function showLockPeekTemporary(text, ms = 4000) {
+      if (!peekEnabled) return;
       const el = document.getElementById("lock-peek-text");
       el.textContent = text; el.classList.add("visible");
       if (peekTimeout) clearTimeout(peekTimeout);
       peekTimeout = setTimeout(() => el.classList.remove("visible"), ms);
     }
+
     function generatePredictionCardImage(word) {
       const canvas = document.createElement("canvas");
       canvas.width = 720; canvas.height = 900;
@@ -427,7 +660,7 @@
       if (!hintPressStart) return;
       const heldMs = Date.now() - hintPressStart;
       hintPressStart = 0;
-      if (heldMs >= 600 && lastPeekWord) showLockPeekTemporary(lastPeekWord, 4000);
+      if (peekEnabled && heldMs >= 600 && lastPeekWord) showLockPeekTemporary(lastPeekWord, 4000);
     }
     swipeHint.addEventListener("touchstart", startHintPress, { passive: true });
     swipeHint.addEventListener("touchend", endHintPress);
@@ -437,10 +670,8 @@
     /* ================= ORIGINAL GALLERY PICKER ================= */
     function openOriginalGallery(target) {
       const input = document.getElementById(target === "lock" ? "file-lock-bg" : "file-menu-bg");
-      input.value = "";
-      input.click();
+      input.value = ""; input.click();
     }
-
     function attachLongPress(el, cb, duration = 700) {
       let timer = null;
       const start = () => { timer = setTimeout(cb, duration); };
@@ -454,23 +685,18 @@
 
     document.getElementById("file-lock-bg").addEventListener("change", (e) => {
       const f = e.target.files[0]; if (!f) return;
-      const r = new FileReader();
-      r.onload = () => { lockScreen.style.backgroundImage = `url('${r.result}')`; saveSetting("lockBg", r.result); showToast("Lock screen photo updated"); };
-      r.readAsDataURL(f);
-      e.target.value = "";
+      const r = new FileReader(); r.onload = () => { lockScreen.style.backgroundImage = `url('${r.result}')`; saveSetting("lockBg", r.result); showToast("Lock screen photo updated"); };
+      r.readAsDataURL(f); e.target.value = "";
     });
     document.getElementById("file-menu-bg").addEventListener("change", (e) => {
       const f = e.target.files[0]; if (!f) return;
-      const r = new FileReader();
-      r.onload = () => { document.getElementById("screen-menu").style.backgroundImage = `url('${r.result}')`; saveSetting("menuBg", r.result); showToast("Menu screen photo updated"); };
-      r.readAsDataURL(f);
-      e.target.value = "";
+      const r = new FileReader(); r.onload = () => { document.getElementById("screen-menu").style.backgroundImage = `url('${r.result}')`; saveSetting("menuBg", r.result); showToast("Menu screen photo updated"); };
+      r.readAsDataURL(f); e.target.value = "";
     });
 
     /* ================= GALLERY ================= */
     async function openGallery() { currentFolder = null; showScreen("gallery"); await renderFolderList(); }
     function galleryBack() { currentFolder ? (currentFolder = null, renderFolderList()) : showScreen("menu"); }
-
     async function renderFolderList() {
       document.getElementById("gal-title").textContent = "Gallery";
       document.getElementById("gal-add-btn").style.display = "none";
@@ -481,15 +707,13 @@
       FOLDERS.forEach(folder => {
         const items = photos.filter(p => p.folder === folder);
         const cover = items.length ? `<img src="${items[items.length - 1].dataUrl}" />` : (folder === "Prediction" ? "🔮" : "📁");
-        const card = document.createElement("div");
-        card.className = "folder-card";
+        const card = document.createElement("div"); card.className = "folder-card";
         card.innerHTML = `<div class="folder-thumb">${cover}</div><div class="folder-meta"><div class="folder-name">${folder}</div><div class="folder-count">${items.length}</div></div>`;
         card.onclick = () => renderFolderPhotos(folder);
         if (folder !== "Prediction") attachLongPress(card, () => { currentFolder = folder; triggerFolderUpload(); }, 700);
         grid.appendChild(card);
       });
     }
-
     async function renderFolderPhotos(folder) {
       currentFolder = folder;
       document.getElementById("gal-title").textContent = folder;
@@ -506,12 +730,9 @@
         grid.appendChild(div);
       });
     }
-
     function triggerFolderUpload() {
       if (!currentFolder || currentFolder === "Prediction") return;
-      const input = document.getElementById("file-folder-photo");
-      input.value = "";
-      input.click();
+      const input = document.getElementById("file-folder-photo"); input.value = ""; input.click();
     }
     document.getElementById("file-folder-photo").addEventListener("change", (e) => {
       Array.from(e.target.files).forEach(file => {
@@ -536,6 +757,7 @@
       await initDB();
       document.getElementById("room-id-input").value = ROOM_ID;
       document.getElementById("fb-url-input").value = FB_URL;
+      renderToggleButtons();
       updateLinks();
       startFirebasePolling();
       requestWakeLock();
