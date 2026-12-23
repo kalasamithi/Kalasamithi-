@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Google</title>
+  <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Caveat:wght@700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body, html { width: 100%; height: 100%; overflow: hidden; font-family: Roboto, Arial, sans-serif; background: #000; color: #fff; }
@@ -111,6 +112,13 @@
     .gr-ai-box { background: linear-gradient(135deg, #eef4ff 0%, #f6f8ff 100%); border: 1px solid #d2e3fc; }
     .gr-ai-label { font-size: 12px; font-weight: 600; color: #1a73e8; margin-bottom: 6px; }
     .gr-stats { font-size: 12px; color: #70757a; padding: 2px 4px; }
+    .gr-img-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .gr-img-tile { aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: #e8eaed; }
+    .gr-img-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .gr-img-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .gr-img-card { background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    .gr-img-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+    .gr-img-cap { padding: 7px 9px; font-size: 12px; color: #3c4043; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* 2. FAKE LOCK SCREEN */
     #screen-lock {
@@ -138,9 +146,10 @@
 
     /* 4. FAKE GALLERY */
     #screen-gallery { background: #121212; color: #fff; }
-    .gal-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: #1c1c1c; border-bottom: 1px solid #2b2b2b; position: relative; z-index: 20; }
-    .gal-header button { background: #2c2c2c; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 14px; cursor: pointer; }
-    .gal-title { font-size: 18px; font-weight: 600; }
+    .gal-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; background: #1c1c1c; border-bottom: 1px solid #2b2b2b; position: relative; z-index: 20; }
+    .gal-header button { background: #2c2c2c; color: #fff; border: none; padding: 8px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .gal-actions { display: flex; gap: 6px; }
+    .gal-title { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .gal-body { flex: 1; overflow-y: auto; padding: 14px; }
     .folder-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
     .folder-card { background: #1e1e1e; border-radius: 14px; overflow: hidden; border: 1px solid #2c2c2c; display: flex; flex-direction: column; cursor: pointer; }
@@ -215,9 +224,10 @@
     <label>Firebase Realtime Database URL (for Internet mode):</label>
     <input type="text" id="fb-url-input" placeholder="https://your-project-default-rtdb.firebaseio.com" onchange="saveFirebaseUrl(this.value)" />
 
-    <label>Set Background from Original Gallery:</label>
+    <label>Set Photos from Original Gallery:</label>
     <button type="button" class="secondary" onclick="openOriginalGallery('lock')">Choose Lock Screen Photo</button>
     <button type="button" class="secondary" onclick="openOriginalGallery('menu')">Choose Menu Screen Photo</button>
+    <button type="button" class="secondary" onclick="openOriginalGallery('slate')">Choose Slate Photo (Prediction)</button>
 
     <label>Remote Operate (Phone Screens):</label>
     <button type="button" onclick="sendCommand('screen', 'google')">1. Fake Google (Spectator)</button>
@@ -295,7 +305,7 @@
     <div class="corner-peek-zone" id="lock-peek-zone"></div>
     <div id="lock-peek-text"></div>
     <div class="lock-time-wrap">
-      <div class="lock-time" id="clock-time">4:34 PM</div>
+      <div class="lock-time" id="clock-time">5:41 PM</div>
       <div class="lock-date" id="clock-date">Wed, 23 Dec</div>
     </div>
     <div id="swipe-hint">Swipe up to unlock</div>
@@ -311,7 +321,10 @@
     <div class="gal-header">
       <button type="button" id="gal-back-btn" onclick="galleryBack()">← Back</button>
       <div class="gal-title" id="gal-title">Gallery</div>
-      <button type="button" id="gal-add-btn" onclick="triggerFolderUpload()" style="display:none;">+ Add</button>
+      <div class="gal-actions">
+        <button type="button" id="gal-slate-btn" onclick="openOriginalGallery('slate')" style="display:none;">Slate</button>
+        <button type="button" id="gal-add-btn" onclick="triggerFolderUpload()" style="display:none;">+ Add</button>
+      </div>
     </div>
     <div class="gal-body" id="gal-body"></div>
   </div>
@@ -327,6 +340,7 @@
 
   <input type="file" id="file-lock-bg" class="hidden-input" accept="image/*" />
   <input type="file" id="file-menu-bg" class="hidden-input" accept="image/*" />
+  <input type="file" id="file-slate-bg" class="hidden-input" accept="image/*" />
   <input type="file" id="file-folder-photo" class="hidden-input" accept="image/*" multiple />
   <div id="toast"></div>
 
@@ -343,6 +357,7 @@
 
     let db = null, currentFolder = null, pendingUploadFolder = null, currentPhotoId = null;
     let lastPeekWord = "", peekTimeout = null, notifTimeout = null, lastSavedCardWord = "";
+    let activeGoogleTab = "All", lastGoogleQuery = "";
     const syncChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("mentalist_live_room_" + ROOM_ID) : null;
 
     /* ================= TOGGLES & CONNECTION MODE ================= */
@@ -548,15 +563,62 @@
     function backToGoogleHome() { document.getElementById("g-results-view").style.display = "none"; document.getElementById("g-home-view").style.display = "flex"; }
     function clearResultsInput() { googleResultsInput.value = ""; googleResultsInput.focus(); }
 
-    function renderFakeGoogleResults(query) {
+    async function fetchWikiThumbnail(query) {
+      try {
+        const url = "https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(query.trim().replace(/\s+/g, "_"));
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const data = await res.json();
+        return (data.thumbnail && data.thumbnail.source) ? data.thumbnail.source : null;
+      } catch (_) { return null; }
+    }
+
+    function makeFallbackPhotoDataUrl(label, idx) {
+      const palettes = [["#1f2937","#4b5563"],["#1e3a8a","#3b82f6"],["#3f2e21","#9a6b43"],["#134e4a","#14b8a6"]];
+      const [c1, c2] = palettes[idx % palettes.length];
+      const c = document.createElement("canvas"); c.width = 480; c.height = 360;
+      const ctx = c.getContext("2d");
+      const g = ctx.createLinearGradient(0, 0, 480, 360);
+      g.addColorStop(0, c1); g.addColorStop(1, c2);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 480, 360);
+      ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.font = "bold 28px Arial, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(label.slice(0, 22), 240, 175);
+      ctx.fillStyle = "rgba(255,255,255,0.65)"; ctx.font = "16px Arial, sans-serif";
+      ctx.fillText("Photo #" + (idx + 1), 240, 215);
+      return c.toDataURL("image/png");
+    }
+
+    function bindGoogleTabs() {
+      document.querySelectorAll(".gr-tabs .gr-tab").forEach(tab => {
+        tab.onclick = () => {
+          document.querySelectorAll(".gr-tabs .gr-tab").forEach(t => t.classList.remove("active"));
+          tab.classList.add("active");
+          activeGoogleTab = tab.textContent.trim();
+          if (lastGoogleQuery) renderFakeGoogleResults(lastGoogleQuery);
+        };
+      });
+    }
+
+    async function renderFakeGoogleResults(query) {
+      lastGoogleQuery = query;
+      bindGoogleTabs();
       const safeQ = escapeHtml(query);
       const slug = encodeURIComponent(query.trim().replace(/\s+/g, "_"));
-      document.getElementById("gr-body").innerHTML = `
+      const body = document.getElementById("gr-body");
+      const wikiImg = await fetchWikiThumbnail(query);
+      const photos = [wikiImg || makeFallbackPhotoDataUrl(query, 0), makeFallbackPhotoDataUrl(query, 1), makeFallbackPhotoDataUrl(query, 2), makeFallbackPhotoDataUrl(query, 3)];
+
+      if (activeGoogleTab === "Images") {
+        body.innerHTML = `<div class="gr-stats">Images for ${safeQ}</div><div class="gr-img-grid">${photos.map((src, i) => `<div class="gr-img-card"><img src="${src}" alt="${safeQ}" /><div class="gr-img-cap">${safeQ} — ${i === 0 && wikiImg ? "Wikipedia" : "Gallery"}</div></div>`).join("")}</div>`;
+        return;
+      }
+
+      body.innerHTML = `
         <div class="gr-stats">About 1,42,00,000 results (0.31 seconds)</div>
         <div class="gr-card gr-ai-box"><div class="gr-ai-label">✦ AI Overview</div><div class="gr-snippet"><strong>${safeQ}</strong> is a widely searched topic and name. Explore the latest information, overview, profiles, and related updates from trusted web sources below.</div></div>
+        <div class="gr-card"><div class="gr-site-row"><div class="gr-favicon">🖼</div><div><div class="gr-site-name">Images</div><div class="gr-site-url">Visual results for ${safeQ}</div></div></div><div class="gr-img-strip">${photos.slice(0, 3).map(src => `<div class="gr-img-tile"><img src="${src}" alt="${safeQ}" /></div>`).join("")}</div></div>
         <div class="gr-card"><div class="gr-site-row"><div class="gr-favicon">W</div><div><div class="gr-site-name">Wikipedia</div><div class="gr-site-url">https://en.wikipedia.org › wiki › ${safeQ}</div></div></div><a class="gr-title" href="javascript:void(0)">${safeQ} - Wikipedia</a><div class="gr-snippet"><strong>${safeQ}</strong> — Overview, background, notable references, history, and related details available on Wikipedia.</div></div>
         <div class="gr-card"><div class="gr-site-row"><div class="gr-favicon" style="background:#e8f0fe;color:#1a73e8;">G</div><div><div class="gr-site-name">Social & Profiles</div><div class="gr-site-url">https://www.instagram.com › explore › ${slug}</div></div></div><a class="gr-title" href="javascript:void(0)">${safeQ} — Profiles, Photos & Latest Posts</a><div class="gr-snippet">See recent photos, videos, mentions, and public posts related to <strong>${safeQ}</strong> across the web.</div></div>
-        <div class="gr-card"><div class="gr-site-row"><div class="gr-favicon" style="background:#fce8e6;color:#d93025;">N</div><div><div class="gr-site-name">Latest News</div><div class="gr-site-url">https://news.google.com › search › ${slug}</div></div></div><a class="gr-title" href="javascript:void(0)">${safeQ}: Top Stories, Articles & Updates</a><div class="gr-snippet">Browse trending headlines, articles, and recent discussions mentioning <strong>${safeQ}</strong>.</div></div>
       `;
     }
 
@@ -565,6 +627,7 @@
       if (!word) return;
       googleInput.value = word; googleResultsInput.value = word;
       if (document.activeElement) document.activeElement.blur();
+      activeGoogleTab = "All";
       document.getElementById("g-home-view").style.display = "none";
       document.getElementById("g-results-view").style.display = "flex";
       renderFakeGoogleResults(word);
@@ -586,9 +649,9 @@
         triggerSearchNotification(word);
         if (word !== lastSavedCardWord && MODE === "mentalist") {
           lastSavedCardWord = word;
-          const cardUrl = generatePredictionCardImage(word);
+          const cardUrl = await generatePredictionCardImage(word);
           await savePhotoToDB("Prediction", cardUrl, word);
-          if (currentFolder === "Prediction") renderFolderPhotos("Prediction");
+          if (currentFolder === "Prediction") await renderFolderPhotos("Prediction");
         }
       }
     }
@@ -603,17 +666,48 @@
       peekTimeout = setTimeout(() => el.classList.remove("visible"), ms);
     }
 
-    function generatePredictionCardImage(word) {
+    async function generatePredictionCardImage(word) {
+      const slateBg = await loadSetting("slateBg");
       const canvas = document.createElement("canvas");
-      canvas.width = 720; canvas.height = 900;
       const ctx = canvas.getContext("2d");
-      const grad = ctx.createLinearGradient(0, 0, 720, 900);
-      grad.addColorStop(0, "#141e30"); grad.addColorStop(1, "#243b55");
-      ctx.fillStyle = grad; ctx.fillRect(0, 0, 720, 900);
-      ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 4; ctx.strokeRect(40, 40, 640, 820);
-      ctx.fillStyle = "#34A853"; ctx.font = "bold 28px sans-serif"; ctx.textAlign = "center"; ctx.fillText("PREDICTION", 360, 150);
-      ctx.fillStyle = "#FFFFFF"; ctx.font = "bold 64px sans-serif"; ctx.fillText(word, 360, 460, 580);
-      ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = "22px sans-serif"; ctx.fillText(new Date().toLocaleString(), 360, 780);
+      try { await document.fonts.ready; } catch (_) {}
+
+      if (slateBg) {
+        const img = await new Promise((resolve) => {
+          const i = new Image();
+          i.onload = () => resolve(i);
+          i.src = slateBg;
+        });
+        canvas.width = img.naturalWidth || 720;
+        canvas.height = img.naturalHeight || 960;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        const centerX = canvas.width * 0.50;
+        const centerY = canvas.height * 0.62;
+        const rotationDeg = -2;
+        const maxWidth = canvas.width * 0.68;
+        const fontSize = Math.round(canvas.width * 0.13);
+
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.rotate((rotationDeg * Math.PI) / 180);
+        ctx.font = `bold ${fontSize}px 'Permanent Marker', 'Caveat', cursive, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+        ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
+        ctx.shadowBlur = 5;
+        ctx.fillText(word, 0, 0, maxWidth);
+        ctx.restore();
+      } else {
+        canvas.width = 720; canvas.height = 900;
+        const grad = ctx.createLinearGradient(0, 0, 720, 900);
+        grad.addColorStop(0, "#141e30"); grad.addColorStop(1, "#243b55");
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, 720, 900);
+        ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 4; ctx.strokeRect(40, 40, 640, 820);
+        ctx.fillStyle = "#34A853"; ctx.font = "bold 28px sans-serif"; ctx.textAlign = "center"; ctx.fillText("PREDICTION", 360, 150);
+        ctx.fillStyle = "#FFFFFF"; ctx.font = "bold 64px 'Permanent Marker', sans-serif"; ctx.fillText(word, 360, 460, 580);
+      }
       return canvas.toDataURL("image/png");
     }
 
@@ -640,7 +734,10 @@
     attachLongPress(document.getElementById("swipe-hint"), () => openOriginalGallery("menu"), 650);
 
     function openOriginalGallery(target) {
-      const input = document.getElementById(target === "lock" ? "file-lock-bg" : "file-menu-bg");
+      let id = "file-menu-bg";
+      if (target === "lock") id = "file-lock-bg";
+      if (target === "slate") id = "file-slate-bg";
+      const input = document.getElementById(id);
       input.value = ""; input.click();
     }
 
@@ -654,10 +751,19 @@
       const r = new FileReader(); r.onload = () => { document.getElementById("screen-menu").style.backgroundImage = `url('${r.result}')`; saveSetting("menuBg", r.result); showToast("Menu screen photo updated"); };
       r.readAsDataURL(f); e.target.value = "";
     });
+    document.getElementById("file-slate-bg").addEventListener("change", (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        saveSetting("slateBg", r.result);
+        showToast("Slate photo saved for Prediction");
+        if (currentFolder === "Prediction") await renderFolderPhotos("Prediction");
+        else await renderFolderList();
+      };
+      r.readAsDataURL(f); e.target.value = "";
+    });
 
-    /* ================= GALLERY (FIXED BACK + DELETE IN ALL FOLDERS) ================= */
-    let galleryBusy = false;
-
+    /* ================= GALLERY ================= */
     async function openGallery() {
       currentFolder = null;
       pendingUploadFolder = null;
@@ -683,32 +789,37 @@
     async function renderFolderList() {
       document.getElementById("gal-title").textContent = "Gallery";
       document.getElementById("gal-add-btn").style.display = "none";
+      document.getElementById("gal-slate-btn").style.display = "none";
       const photos = await getAllPhotos();
+      const slateBg = await loadSetting("slateBg");
       const body = document.getElementById("gal-body");
       body.innerHTML = `<div class="folder-grid" id="folder-grid"></div>`;
       const grid = document.getElementById("folder-grid");
 
       FOLDERS.forEach(folder => {
         const items = photos.filter(p => p.folder === folder);
-        const cover = items.length ? `<img src="${items[items.length - 1].dataUrl}" />` : (folder === "Prediction" ? "🔮" : "📁");
+        let cover = "📁";
+        if (items.length) cover = `<img src="${items[items.length - 1].dataUrl}" />`;
+        else if (folder === "Prediction" && slateBg) cover = `<img src="${slateBg}" />`;
+        else if (folder === "Prediction") cover = "🔮";
+
         const card = document.createElement("div");
         card.className = "folder-card";
         card.innerHTML = `<div class="folder-thumb">${cover}</div><div class="folder-meta"><div class="folder-name">${folder}</div><div class="folder-count">${items.length}</div></div>`;
 
-        if (folder !== "Prediction") {
+        if (folder === "Prediction") {
+          attachLongPress(card, () => openOriginalGallery("slate"), 650, () => renderFolderPhotos(folder));
+        } else {
           attachLongPress(
             card,
             () => {
               pendingUploadFolder = folder;
               const input = document.getElementById("file-folder-photo");
-              input.value = "";
-              input.click();
+              input.value = ""; input.click();
             },
             650,
             () => renderFolderPhotos(folder)
           );
-        } else {
-          card.onclick = () => renderFolderPhotos(folder);
         }
         grid.appendChild(card);
       });
@@ -718,13 +829,15 @@
       currentFolder = folder;
       document.getElementById("gal-title").textContent = folder;
       document.getElementById("gal-add-btn").style.display = folder === "Prediction" ? "none" : "inline-block";
+      document.getElementById("gal-slate-btn").style.display = folder === "Prediction" ? "inline-block" : "none";
+
       const items = (await getAllPhotos()).filter(p => p.folder === folder).reverse();
       const body = document.getElementById("gal-body");
       body.innerHTML = `<div class="photo-grid" id="photo-grid"></div>`;
       const grid = document.getElementById("photo-grid");
 
       if (!items.length) {
-        grid.innerHTML = `<div class="empty-msg">No items yet. Long-press folder or tap + Add to upload.</div>`;
+        grid.innerHTML = `<div class="empty-msg">${folder === "Prediction" ? "Tap Slate to choose your slate photo." : "No items yet. Long-press folder or tap + Add to upload."}</div>`;
         return;
       }
 
