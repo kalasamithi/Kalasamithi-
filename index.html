@@ -100,25 +100,41 @@
     .gr-tabs { display: flex; gap: 18px; overflow-x: auto; padding: 12px 4px 0; font-size: 13px; color: #5f6368; scrollbar-width: none; }
     .gr-tabs::-webkit-scrollbar { display: none; }
     .gr-tab { padding-bottom: 10px; white-space: nowrap; cursor: pointer; }
-    .gr-tab.active { color: #1a73e8; border-bottom: 3px solid #1a73e8; font-weight: 500; }
-    .gr-body { padding: 12px 14px 36px; display: flex; flex-direction: column; gap: 16px; background: #f1f3f4; flex: 1; }
-    .gr-card { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+    .gr-tab.active { color: #202124; border-bottom: 3px solid #202124; font-weight: 600; }
+
+    .gr-body { padding: 14px 14px 40px; display: flex; flex-direction: column; gap: 14px; background: #fff; flex: 1; }
+    .gr-entity-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .gr-entity-title { font-size: 28px; font-weight: 500; color: #202124; line-height: 1.15; }
+    .gr-entity-sub { font-size: 14px; color: #5f6368; margin-top: 4px; }
+    .gr-share-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #dadce0; background: #fff; color: #202124; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+
+    .gr-hero-carousel { display: flex; gap: 6px; overflow-x: auto; border-radius: 16px; scrollbar-width: none; }
+    .gr-hero-carousel::-webkit-scrollbar { display: none; }
+    .gr-hero-main { flex: 0 0 74%; height: 270px; border-radius: 16px; overflow: hidden; background: #f1f3f4; }
+    .gr-hero-side { flex: 0 0 42%; height: 270px; border-radius: 16px; overflow: hidden; background: #f1f3f4; }
+    .gr-hero-carousel img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+
+    .gr-fact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .gr-fact-card { border: 1px solid #dadce0; border-radius: 16px; padding: 12px 14px; background: #fff; }
+    .gr-fact-label { font-size: 13px; color: #5f6368; margin-bottom: 6px; }
+    .gr-fact-val { font-size: 16px; font-weight: 600; color: #202124; line-height: 1.25; }
+    .gr-fact-sub { font-size: 12.5px; color: #5f6368; margin-top: 3px; }
+
+    .gr-card { background: #fff; border-radius: 12px; padding: 14px; border: 1px solid #eceff1; }
     .gr-site-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
     .gr-favicon { width: 22px; height: 22px; border-radius: 50%; background: #f1f3f4; color: #202124; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
     .gr-site-name { font-size: 13px; color: #202124; line-height: 1.2; }
     .gr-site-url { font-size: 11px; color: #4d5156; }
     .gr-title { font-size: 18px; color: #1a0dab; font-weight: 400; line-height: 1.3; margin-bottom: 6px; text-decoration: none; display: block; }
-    .gr-snippet { font-size: 13.5px; color: #4d5156; line-height: 1.5; }
+    .gr-snippet { font-size: 13.5px; color: #3c4043; line-height: 1.55; }
     .gr-ai-box { background: linear-gradient(135deg, #eef4ff 0%, #f6f8ff 100%); border: 1px solid #d2e3fc; }
     .gr-ai-label { font-size: 12px; font-weight: 600; color: #1a73e8; margin-bottom: 6px; }
-    .gr-stats { font-size: 12px; color: #70757a; padding: 2px 4px; }
-    .gr-img-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
-    .gr-img-tile { aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: #e8eaed; }
-    .gr-img-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .gr-stats { font-size: 12px; color: #70757a; padding: 0 2px; }
+
     .gr-img-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .gr-img-card { background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
-    .gr-img-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
-    .gr-img-cap { padding: 7px 9px; font-size: 12px; color: #3c4043; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gr-img-card { background: #fff; border-radius: 12px; overflow: hidden; border: 1px solid #eceff1; }
+    .gr-img-card img { width: 100%; height: 190px; object-fit: cover; object-position: top center; display: block; }
+    .gr-img-cap { padding: 8px 10px; font-size: 12px; color: #3c4043; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* 2. FAKE LOCK SCREEN */
     #screen-lock {
@@ -236,6 +252,10 @@
     <button type="button" class="success" onclick="sendCommand('openGallery', true)">4. Fake Gallery</button>
     <button type="button" class="secondary" onclick="sendCommand('repeek', true)">5. Show Last Peek</button>
 
+    <label>Offline / Stage Fallback:</label>
+    <button type="button" class="success" id="btn-voice-slate" onclick="startVoiceSlateCapture()">🎤 Voice to Slate (Malayalam/EN)</button>
+    <button type="button" class="secondary" onclick="manualOfflineWord()">⌨️ Offline Word → Slate & Alert</button>
+
     <label>Shareable Links:</label>
     <div class="link-box" id="spectator-link-box"></div>
     <div class="link-box" id="watch-remote-link-box"></div>
@@ -305,8 +325,8 @@
     <div class="corner-peek-zone" id="lock-peek-zone"></div>
     <div id="lock-peek-text"></div>
     <div class="lock-time-wrap">
-      <div class="lock-time" id="clock-time">5:41 PM</div>
-      <div class="lock-date" id="clock-date">Wed, 23 Dec</div>
+      <div class="lock-time" id="clock-time">1:25 PM</div>
+      <div class="lock-date" id="clock-date">Fri, 25 Dec</div>
     </div>
     <div id="swipe-hint">Swipe up to unlock</div>
   </div>
@@ -552,7 +572,7 @@
       document.getElementById("test-panel").classList.toggle("open");
     }
 
-    /* ================= REALISTIC GOOGLE SEARCH & LIVE SYNC ================= */
+    /* ================= REALISTIC GOOGLE SEARCH (KNOWLEDGE PANEL + WIKI) ================= */
     const googleInput = document.getElementById("google-input");
     const googleResultsInput = document.getElementById("google-results-input");
 
@@ -563,29 +583,33 @@
     function backToGoogleHome() { document.getElementById("g-results-view").style.display = "none"; document.getElementById("g-home-view").style.display = "flex"; }
     function clearResultsInput() { googleResultsInput.value = ""; googleResultsInput.focus(); }
 
-    async function fetchWikiThumbnail(query) {
+    async function fetchWikiData(query) {
+      const clean = query.trim().replace(/\s+/g, "_");
+      let summary = null;
       try {
-        const url = "https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(query.trim().replace(/\s+/g, "_"));
-        const res = await fetch(url);
-        if (!res.ok) return null;
-        const data = await res.json();
-        return (data.thumbnail && data.thumbnail.source) ? data.thumbnail.source : null;
-      } catch (_) { return null; }
-    }
+        const r = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(clean));
+        if (r.ok) summary = await r.json();
+      } catch (_) {}
 
-    function makeFallbackPhotoDataUrl(label, idx) {
-      const palettes = [["#1f2937","#4b5563"],["#1e3a8a","#3b82f6"],["#3f2e21","#9a6b43"],["#134e4a","#14b8a6"]];
-      const [c1, c2] = palettes[idx % palettes.length];
-      const c = document.createElement("canvas"); c.width = 480; c.height = 360;
-      const ctx = c.getContext("2d");
-      const g = ctx.createLinearGradient(0, 0, 480, 360);
-      g.addColorStop(0, c1); g.addColorStop(1, c2);
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 480, 360);
-      ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.font = "bold 28px Arial, sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(label.slice(0, 22), 240, 175);
-      ctx.fillStyle = "rgba(255,255,255,0.65)"; ctx.font = "16px Arial, sans-serif";
-      ctx.fillText("Photo #" + (idx + 1), 240, 215);
-      return c.toDataURL("image/png");
+      const photos = [];
+      if (summary && summary.originalimage && summary.originalimage.source) photos.push(summary.originalimage.source);
+      if (summary && summary.thumbnail && summary.thumbnail.source) photos.push(summary.thumbnail.source);
+
+      try {
+        const sr = await fetch("https://en.wikipedia.org/w/api.php?action=query&origin=*&format=json&generator=images&titles=" + encodeURIComponent(summary && summary.title ? summary.title : query) + "&prop=imageinfo&iiprop=url&gimlimit=10");
+        if (sr.ok) {
+          const sd = await sr.json();
+          const pages = (sd && sd.query && sd.query.pages) ? Object.values(sd.query.pages) : [];
+          pages.forEach(p => {
+            const u = p.imageinfo && p.imageinfo[0] && p.imageinfo[0].url;
+            if (u && /\.(jpe?g|png|webp)$/i.test(u) && !/svg|icon|logo|flag|commons-logo/i.test(u)) {
+              photos.push(u);
+            }
+          });
+        }
+      } catch (_) {}
+
+      return { summary, photos: [...new Set(photos)].slice(0, 6) };
     }
 
     function bindGoogleTabs() {
@@ -602,23 +626,64 @@
     async function renderFakeGoogleResults(query) {
       lastGoogleQuery = query;
       bindGoogleTabs();
-      const safeQ = escapeHtml(query);
-      const slug = encodeURIComponent(query.trim().replace(/\s+/g, "_"));
       const body = document.getElementById("gr-body");
-      const wikiImg = await fetchWikiThumbnail(query);
-      const photos = [wikiImg || makeFallbackPhotoDataUrl(query, 0), makeFallbackPhotoDataUrl(query, 1), makeFallbackPhotoDataUrl(query, 2), makeFallbackPhotoDataUrl(query, 3)];
+      body.innerHTML = `<div class="gr-stats">Searching...</div>`;
+
+      const { summary, photos } = await fetchWikiData(query);
+      const titleText = (summary && summary.title) ? summary.title : query;
+      const safeTitle = escapeHtml(titleText);
+      const safeQ = escapeHtml(query);
+      const descText = (summary && summary.description) ? summary.description : "Overview & Profile";
+      const extractText = (summary && summary.extract) ? summary.extract : `${safeTitle} — information, biography, notable references, and related articles.`;
+      const wikiUrl = (summary && summary.content_urls && summary.content_urls.mobile && summary.content_urls.mobile.page)
+        ? summary.content_urls.mobile.page
+        : `https://en.wikipedia.org/wiki/${encodeURIComponent(titleText.replace(/\s+/g, "_"))}`;
 
       if (activeGoogleTab === "Images") {
-        body.innerHTML = `<div class="gr-stats">Images for ${safeQ}</div><div class="gr-img-grid">${photos.map((src, i) => `<div class="gr-img-card"><img src="${src}" alt="${safeQ}" /><div class="gr-img-cap">${safeQ} — ${i === 0 && wikiImg ? "Wikipedia" : "Gallery"}</div></div>`).join("")}</div>`;
+        body.innerHTML = photos.length
+          ? `<div class="gr-stats">Images for ${safeTitle}</div><div class="gr-img-grid">${photos.map((src, i) => `<div class="gr-img-card"><img src="${src}" alt="${safeTitle}" onerror="this.closest('.gr-img-card').remove()" /><div class="gr-img-cap">${safeTitle} · ${i + 1}</div></div>`).join("")}</div>`
+          : `<div class="gr-card"><div class="gr-snippet">No public images found for ${safeQ}.</div></div>`;
         return;
       }
 
+      const carouselHtml = photos.length ? `
+        <div class="gr-hero-carousel">
+          ${photos.map((src, i) => `<div class="${i === 0 ? "gr-hero-main" : "gr-hero-side"}"><img src="${src}" alt="${safeTitle}" onerror="this.parentElement.remove()" /></div>`).join("")}
+        </div>
+      ` : "";
+
+      const factsHtml = `
+        <div class="gr-fact-grid">
+          <div class="gr-fact-card"><div class="gr-fact-label">Category</div><div class="gr-fact-val">${escapeHtml(descText)}</div></div>
+          <div class="gr-fact-card"><div class="gr-fact-label">Source</div><div class="gr-fact-val">Wikipedia</div><div class="gr-fact-sub">Verified entry</div></div>
+        </div>
+      `;
+
       body.innerHTML = `
-        <div class="gr-stats">About 1,42,00,000 results (0.31 seconds)</div>
-        <div class="gr-card gr-ai-box"><div class="gr-ai-label">✦ AI Overview</div><div class="gr-snippet"><strong>${safeQ}</strong> is a widely searched topic and name. Explore the latest information, overview, profiles, and related updates from trusted web sources below.</div></div>
-        <div class="gr-card"><div class="gr-site-row"><div class="gr-favicon">🖼</div><div><div class="gr-site-name">Images</div><div class="gr-site-url">Visual results for ${safeQ}</div></div></div><div class="gr-img-strip">${photos.slice(0, 3).map(src => `<div class="gr-img-tile"><img src="${src}" alt="${safeQ}" /></div>`).join("")}</div></div>
-        <div class="gr-card"><div class="gr-site-row"><div class="gr-favicon">W</div><div><div class="gr-site-name">Wikipedia</div><div class="gr-site-url">https://en.wikipedia.org › wiki › ${safeQ}</div></div></div><a class="gr-title" href="javascript:void(0)">${safeQ} - Wikipedia</a><div class="gr-snippet"><strong>${safeQ}</strong> — Overview, background, notable references, history, and related details available on Wikipedia.</div></div>
-        <div class="gr-card"><div class="gr-site-row"><div class="gr-favicon" style="background:#e8f0fe;color:#1a73e8;">G</div><div><div class="gr-site-name">Social & Profiles</div><div class="gr-site-url">https://www.instagram.com › explore › ${slug}</div></div></div><a class="gr-title" href="javascript:void(0)">${safeQ} — Profiles, Photos & Latest Posts</a><div class="gr-snippet">See recent photos, videos, mentions, and public posts related to <strong>${safeQ}</strong> across the web.</div></div>
+        <div class="gr-entity-head">
+          <div>
+            <div class="gr-entity-title">${safeTitle}</div>
+            <div class="gr-entity-sub">${escapeHtml(descText)}</div>
+          </div>
+          <div class="gr-share-btn">⋮</div>
+        </div>
+        ${carouselHtml}
+        ${factsHtml}
+        <div class="gr-card gr-ai-box">
+          <div class="gr-ai-label">✦ AI Overview</div>
+          <div class="gr-snippet">${escapeHtml(extractText.slice(0, 320))}${extractText.length > 320 ? "..." : ""}</div>
+        </div>
+        <div class="gr-card">
+          <div class="gr-site-row">
+            <div class="gr-favicon">W</div>
+            <div>
+              <div class="gr-site-name">Wikipedia</div>
+              <div class="gr-site-url">${escapeHtml(wikiUrl.replace(/^https?:\/\//, ""))}</div>
+            </div>
+          </div>
+          <a class="gr-title" href="javascript:void(0)">${safeTitle} - Wikipedia</a>
+          <div class="gr-snippet">${escapeHtml(extractText)}</div>
+        </div>
       `;
     }
 
@@ -628,6 +693,7 @@
       googleInput.value = word; googleResultsInput.value = word;
       if (document.activeElement) document.activeElement.blur();
       activeGoogleTab = "All";
+      document.querySelectorAll(".gr-tabs .gr-tab").forEach((t, idx) => t.classList.toggle("active", idx === 0));
       document.getElementById("g-home-view").style.display = "none";
       document.getElementById("g-results-view").style.display = "flex";
       renderFakeGoogleResults(word);
@@ -709,6 +775,57 @@
         ctx.fillStyle = "#FFFFFF"; ctx.font = "bold 64px 'Permanent Marker', sans-serif"; ctx.fillText(word, 360, 460, 580);
       }
       return canvas.toDataURL("image/png");
+    }
+
+    /* ================= OFFLINE / VOICE STAGE FALLBACK ================= */
+    function startVoiceSlateCapture() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showToast("Voice recognition not supported — use Offline Word");
+        manualOfflineWord();
+        return;
+      }
+
+      const rec = new SpeechRec();
+      rec.lang = "ml-IN";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+
+      const btn = document.getElementById("btn-voice-slate");
+      if (btn) btn.textContent = "🎤 Listening... (Speak now)";
+      showToast("Listening for audience voice...");
+
+      rec.onresult = async (event) => {
+        const transcript = (event.results?.[0]?.[0]?.transcript || "").trim();
+        if (btn) btn.textContent = "🎤 Voice to Slate (Malayalam/EN)";
+        if (!transcript) return;
+        await handleLiveWord(transcript, true);
+        showToast(`Slate updated: ${transcript}`);
+      };
+
+      rec.onerror = () => {
+        if (btn) btn.textContent = "🎤 Voice to Slate (Malayalam/EN)";
+        showToast("Voice failed (no net/mic) — entering manually");
+        manualOfflineWord();
+      };
+
+      rec.onend = () => {
+        if (btn) btn.textContent = "🎤 Voice to Slate (Malayalam/EN)";
+      };
+
+      try {
+        rec.start();
+      } catch (_) {
+        if (btn) btn.textContent = "🎤 Voice to Slate (Malayalam/EN)";
+        manualOfflineWord();
+      }
+    }
+
+    async function manualOfflineWord() {
+      const word = (prompt("Enter spoken / searched name for Slate:") || "").trim();
+      if (!word) return;
+      await handleLiveWord(word, true);
+      showToast(`Slate & Notification updated: ${word}`);
     }
 
     /* ================= LOCK SCREEN ================= */
